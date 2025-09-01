@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Message Scheduler</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #25D366;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        input:focus, textarea:focus {
+            border-color: #25D366;
+            outline: none;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .btn {
+            background-color: #25D366;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        .btn:hover {
+            background-color: #1da851;
+        }
+        .flash-messages {
+            margin: 20px 0;
+        }
+        .flash {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .flash.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flash.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .messages-list {
+            margin-top: 30px;
+        }
+        .message-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #25D366;
+        }
+        .message-item.sent {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .message-item.error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .message-meta {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .message-content {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .delete-btn {
+            background-color: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .delete-btn:hover {
+            background-color: #c82333;
+        }
+        .status {
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .status.pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .status.sent {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        .status.failed {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .instructions {
+            background-color: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #0066cc;
+        }
+        .instructions h3 {
+            margin-top: 0;
+            color: #0066cc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 WhatsApp Message Scheduler</h1>
+        
+        <div class="instructions">
+            <h3>📋 Setup Instructions:</h3>
+            <ol>
+                <li>Make sure WhatsApp Web is logged in on your default browser</li>
+                <li>Keep the browser window open while the scheduler is running</li>
+                <li>Use international format for phone numbers (e.g., +1234567890)</li>
+                <li>Messages are checked every minute</li>
+            </ol>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Schedule Form -->
+        <form method="POST">
+            <div class="form-group">
+                <label for="phone">📞 Phone Number (with country code):</label>
+                <input type="text" id="phone" name="phone" placeholder="+1234567890" required>
+            </div>
+
+            <div class="form-group">
+                <label for="message">💬 Message:</label>
+                <textarea id="message" name="message" placeholder="Enter your message here..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="date">📅 Date:</label>
+                <input type="date" id="date" name="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="time">⏰ Time:</label>
+                <input type="time" id="time" name="time" required>
+            </div>
+
+            <button type="submit" class="btn">📅 Schedule Message</button>
+        </form>
+
+        <!-- Scheduled Messages List -->
+        {% if messages %}
+        <div class="messages-list">
+            <h2>📋 Scheduled Messages</h2>
+            {% for msg in messages %}
+            <div class="message-item {% if msg.sent %}sent{% elif msg.error_message %}error{% endif %}">
+                <div class="message-meta">
+                    📞 {{ msg.phone }} | 📅 {{ msg.date_str }} ⏰ {{ msg.time_str }}
+                    
+                    {% if msg.sent %}
+                        <span class="status sent">✅ SENT</span>
+                    {% elif msg.error_message %}
+                        <span class="status failed">❌ FAILED</span>
+                    {% else %}
+                        <span class="status pending">⏳ PENDING</span>
+                    {% endif %}
+                </div>
+                
+                <div class="message-content">💬 {{ msg.message }}</div>
+                
+                {% if msg.error_message %}
+                    <div style="color: #721c24; font-size: 12px;">❌ Error: {{ msg.error_message }}</div>
+                {% endif %}
+                
+                {% if not msg.sent %}
+                    <a href="{{ url_for('delete_message', message_id=msg.id) }}" 
+                       class="delete-btn" 
+                       onclick="return confirm('Are you sure you want to delete this message?')">
+                        🗑️ Delete
+                    </a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Set minimum date to today
+        document.getElementById('date').min = new Date().toISOString().split('T')[0];
+        
+        // Set default date to today
+        if (!document.getElementById('date').value) {
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+        }
+    </script>
+</body>
+</html>
